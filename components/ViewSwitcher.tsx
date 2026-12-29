@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 const VIEWS = [
   { href: "/", label: "Prototype" },
   { href: "/case-study", label: "Case study" },
+  { href: "/design-system", label: "Design system" },
+  { href: "/docs", label: "Docs" },
 ] as const;
 
 /** Sits outside the product UI. Its height is --switcher-h in globals.css. */
@@ -18,13 +20,16 @@ export function ViewSwitcher() {
       </p>
       <nav aria-label="Switch view" className="flex rounded-md bg-[#374151] p-0.5">
         {VIEWS.map(({ href, label }) => {
-          const active = pathname === href;
+          const active =
+            href === "/docs"
+              ? pathname === "/docs" || pathname.startsWith("/docs/")
+              : pathname === href;
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex h-7 items-center rounded-[5px] px-3.5 text-[12.5px] font-medium focus-visible:outline-white ${
+              className={`flex h-7 items-center rounded-[5px] whitespace-nowrap px-3 text-[12.5px] font-medium focus-visible:outline-white ${
                 active ? "bg-white text-[#111827]" : "text-[#E5E7EB] hover:text-white"
               }`}
             >

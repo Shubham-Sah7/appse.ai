@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { Funnel_Display, Plus_Jakarta_Sans } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { brandFonts } from "@/components/brand-fonts";
 import { AI_PROMPT } from "@/components/case-study/ai-prompt";
 import { CopyPrompt } from "@/components/case-study/CopyPrompt";
-
-const display = Funnel_Display({ variable: "--font-funnel", subsets: ["latin"], display: "swap" });
-const body = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Case study: Workflow Tags · appse ai",
@@ -124,7 +121,7 @@ function Pattern({ title, rows, note }: { title: string; rows: [string, string][
 
 export default function CaseStudyPage() {
   return (
-    <div className={`${display.variable} ${body.variable} case-study bg-white text-base leading-7 text-[#374151]`}>
+    <div className={`${brandFonts} case-study bg-white text-base leading-7 text-[#374151]`}>
       <div className="mx-auto max-w-[1120px] px-5 pb-24 md:px-8">
         <header className="max-w-[800px] pb-12 pt-14 md:pt-20">
           <Image src="/appse-wordmark.svg" alt="appse ai" width={112} height={26} unoptimized className="h-6 w-auto" />

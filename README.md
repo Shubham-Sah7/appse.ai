@@ -2,12 +2,14 @@
 
 A Product Designer practical assignment by Shubham Sah. It adds tags to the appse ai Workflows list, so people can find workflows by department and see everything that belongs to one business process.
 
-The app has two views, with a switcher at the top:
+The app has four views, with a switcher at the top:
 
 | View | Address | What it is |
 |---|---|---|
 | Prototype | `/` | The working feature: tagging, bulk actions, filters, grouping and tag management |
 | Case study | `/case-study` | Problem, discovery, decisions, edge cases, trade-offs and the AI prompt |
+| Design system | `/design-system` | Colours, type, spacing, live components and copyable tokens |
+| Docs | `/docs` | The project documents, readable in the browser |
 
 ## Run it
 
