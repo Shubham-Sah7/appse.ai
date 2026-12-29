@@ -2,7 +2,7 @@
 
 A Product Designer practical assignment by Shubham Sah. It adds tags to the appse ai Workflows list, so people can find workflows by department and see everything that belongs to one business process.
 
-The app has four views, with a switcher at the top:
+The app has four views, each at its own address:
 
 | View | Address | What it is |
 |---|---|---|

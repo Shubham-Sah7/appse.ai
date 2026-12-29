@@ -151,6 +151,8 @@ This document explains the reasoning behind the key UX, information-architecture
 
 ## 14. Prototype / Case Study Switcher
 
+**Update:** the bar is now hidden. Each view is opened by its own address.
+
 **Choices:**
 - A dark bar above the app switches between the prototype (`/`) and the case study (`/case-study`).
 - The case study uses the brief's brand fonts (Funnel Display and Plus Jakarta Sans). The prototype keeps the product's own font, Inter.

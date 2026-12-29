@@ -131,8 +131,8 @@
 
 :root {
   color-scheme: light;
-  /* Height of the Prototype / Case study bar. */
-  --switcher-h: 44px;
+  /* Height of the view switcher bar: 44px when it is shown in layout.tsx. */
+  --switcher-h: 0px;
 }
 
 body {
