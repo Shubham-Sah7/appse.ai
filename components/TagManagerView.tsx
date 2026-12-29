@@ -3,9 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  Building2,
   Check,
-  GitBranch,
   GitMerge,
   Lock,
   Pencil,
@@ -13,10 +11,11 @@ import {
   Search,
   Tags,
   Trash2,
+  X,
 } from "lucide-react";
 import { TagBadge } from "@/components/TagBadge";
 import { TAG_COLOR_LIST, TAG_COLORS } from "@/data/seed";
-import { findSimilarTag } from "@/lib/tag-utils";
+import { findPotentialDuplicatePairs, findSimilarTag } from "@/lib/tag-utils";
 import type {
   Tag,
   TagCategory,
@@ -106,9 +105,43 @@ export function TagManagerView({
 
   const deptCount = tags.filter((t) => t.category === "Department").length;
   const procCount = tags.filter((t) => t.category === "Process").length;
+  const duplicatePairs = useMemo(() => findPotentialDuplicatePairs(tags), [tags]);
 
   return (
     <div className="space-y-4">
+      {/* Duplicate Governance Alert Strip */}
+      {duplicatePairs.length > 0 && (
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[12.5px] text-[#92400E] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
+            <span>
+              <strong>
+                {duplicatePairs.length} potential duplicate tag
+                {duplicatePairs.length > 1 ? "s" : ""} detected:
+              </strong>{" "}
+              &ldquo;{duplicatePairs[0].source.name}&rdquo; looks similar to
+              &ldquo;{duplicatePairs[0].target.name}&rdquo;.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!canDeleteOrMerge) {
+                onRestrictedAttempt(
+                  "Merging duplicate tags requires Admin permissions."
+                );
+                return;
+              }
+              onMergeTag(duplicatePairs[0].source);
+            }}
+            className="h-7 px-2.5 rounded-md bg-white border border-[#FDE68A] hover:bg-[#FEF3C7] text-[#B45309] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <GitMerge className="w-3.5 h-3.5" />
+            Review &amp; Merge
+          </button>
+        </div>
+      )}
+
       {/* Permission Banner when Viewer */}
       {isViewer && (
         <div className="px-3.5 py-2.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[12.5px] text-[#92400E] flex items-center gap-2">
@@ -141,8 +174,18 @@ export function TagManagerView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tags by name..."
-              className="w-[230px] h-8 pl-8 pr-3 text-[12.5px] bg-white border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#4C5AFF] focus:ring-2 focus:ring-[#4C5AFF]/15"
+              className="w-[230px] h-8 pl-8 pr-7 text-[12.5px] bg-white border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#4C5AFF] focus:ring-2 focus:ring-[#4C5AFF]/15"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear tag search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#475569] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="inline-flex items-center rounded-md border border-[#DCE2EC] bg-[#F8FAFC] p-0.5">
@@ -235,7 +278,7 @@ export function TagManagerView({
       ) : (
         /* Tag Manager Table */
         <div className="rounded-lg border border-[#E4E8F0] bg-white overflow-visible">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto md:overflow-visible">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E4E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
@@ -247,10 +290,12 @@ export function TagManagerView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
-                {filteredTags.map((tag) => {
+                {filteredTags.map((tag, idx) => {
                   const count = usageCounts[tag.id] ?? 0;
                   const palette = TAG_COLORS[tag.color];
                   const isColorPickerOpen = colorPickerTagId === tag.id;
+                  const flipColorPickerUp =
+                    filteredTags.length > 3 && idx >= filteredTags.length - 2;
                   const similarTag = findSimilarTag(tag.name, tags, tag.id);
 
                   return (
@@ -267,10 +312,9 @@ export function TagManagerView({
                                 type="button"
                                 onClick={() => onMergeTag(tag)}
                                 title={`Possible duplicate of "${similarTag.name}" — click to merge`}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[10.5px] font-medium text-[#B45309] hover:bg-[#FEF3C7] cursor-pointer"
+                                className="text-[11.5px] font-medium text-[#B45309] hover:underline cursor-pointer"
                               >
-                                <AlertTriangle className="w-2.5 h-2.5" />
-                                Similar to {similarTag.name}
+                                Possible duplicate of {similarTag.name} · Merge
                               </button>
                             )}
                           </div>
@@ -283,12 +327,7 @@ export function TagManagerView({
                       </td>
 
                       <td className="py-3 px-3">
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#334155]">
-                          {tag.category === "Department" ? (
-                            <Building2 className="w-3.5 h-3.5 text-[#64748B]" />
-                          ) : (
-                            <GitBranch className="w-3.5 h-3.5 text-[#64748B]" />
-                          )}
+                        <span className="text-[12.5px] font-medium text-[#334155]">
                           {tag.category}
                         </span>
                       </td>
@@ -323,7 +362,11 @@ export function TagManagerView({
                         {isColorPickerOpen && (
                           <div
                             ref={colorPopoverRef}
-                            className="absolute left-3 top-full mt-1 z-40 p-2 bg-white rounded-lg border border-[#DCE2EC] shadow-[0_4px_12px_rgba(15,23,42,0.06)] flex items-center gap-1.5"
+                            className={`absolute left-3 z-40 p-2 bg-white rounded-lg border border-[#DCE2EC] shadow-[0_6px_18px_rgba(15,23,42,0.1)] flex items-center gap-1.5 ${
+                              flipColorPickerUp
+                                ? "bottom-full mb-1"
+                                : "top-full mt-1"
+                            }`}
                           >
                             {TAG_COLOR_LIST.map((c) => (
                               <button

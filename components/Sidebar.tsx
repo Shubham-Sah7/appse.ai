@@ -6,7 +6,6 @@ import {
   ArrowLeftToLine,
   ArrowRightFromLine,
   Bell,
-  ChevronDown,
   ChevronRight,
   Crown,
   GitFork,
@@ -17,7 +16,6 @@ import {
   MoreVertical,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
@@ -36,6 +34,7 @@ interface SidebarProps {
   onChangeRole: (role: UserRole) => void;
   onResetDemo: () => void;
   onUpgradeClick: () => void;
+  onHelpClick: () => void;
 }
 
 const ROLE_OPTIONS: { role: UserRole; label: string; desc: string }[] = [
@@ -55,6 +54,7 @@ export function Sidebar({
   onChangeRole,
   onResetDemo,
   onUpgradeClick,
+  onHelpClick,
 }: SidebarProps) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -93,7 +93,7 @@ export function Sidebar({
             onClick={onToggleCollapse}
             title={isCompact ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={isCompact ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden lg:flex items-center justify-center w-6 h-6 rounded-md bg-white border border-[#DCE2EC] text-[#64748B] hover:text-[#0F172A] hover:border-[#CBD5E1] absolute -right-3 top-9 z-30 transition-colors cursor-pointer"
+            className="hidden md:flex items-center justify-center w-6 h-6 rounded-md bg-white border border-[#DCE2EC] text-[#64748B] hover:text-[#0F172A] hover:border-[#CBD5E1] absolute -right-3 top-9 z-30 transition-colors cursor-pointer"
           >
             {isCompact ? (
               <ArrowRightFromLine className="w-3.5 h-3.5" />
@@ -145,8 +145,8 @@ export function Sidebar({
                   isCompact ? "justify-center px-2" : "gap-2.5 px-3"
                 } h-9 rounded-lg text-[13.5px] transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-white border border-[#DCE2EC] text-[#4C5AFF] font-medium "
-                    : "border border-transparent text-[#334155] hover:bg-white/60 hover:text-[#0F172A] font-normal"
+                    ? "text-[#4C5AFF] font-medium"
+                    : "text-[#334155] hover:bg-white/60 hover:text-[#0F172A] font-normal"
                 }`}
               >
                 <Icon
@@ -172,8 +172,8 @@ export function Sidebar({
               isCompact ? "justify-center px-2" : "justify-between px-3"
             } h-9 rounded-lg text-[13.5px] transition-colors cursor-pointer ${
               activeNav === "notifications"
-                ? "bg-white border border-[#DCE2EC] text-[#4C5AFF] font-medium "
-                : "border border-transparent text-[#334155] hover:bg-white/60 hover:text-[#0F172A]"
+                ? "text-[#4C5AFF] font-medium"
+                : "text-[#334155] hover:bg-white/60 hover:text-[#0F172A]"
             }`}
           >
             <span className="flex items-center gap-2.5">
@@ -187,8 +187,7 @@ export function Sidebar({
               {!isCompact && <span>Notifications</span>}
             </span>
             {!isCompact && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-[#E0F2FE] text-[#0284C7] border border-[#BAE6FD]">
-                <Sparkles className="w-2.5 h-2.5" />
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-white text-[#2563EB] border border-[#93C5FD]">
                 New
               </span>
             )}
@@ -199,7 +198,10 @@ export function Sidebar({
         <div className="px-2.5 pb-3 space-y-2.5">
           <button
             type="button"
-            onClick={() => window.open("https://docs.appse.ai", "_blank", "noopener")}
+            onClick={() => {
+              onHelpClick();
+              if (isMobile) onCloseMobile();
+            }}
             title={isCompact ? "Help & support" : undefined}
             className={`w-full flex items-center ${
               isCompact ? "justify-center px-2" : "justify-between px-3"
@@ -229,21 +231,11 @@ export function Sidebar({
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium border border-[#93C5FD] text-[#2563EB] bg-white leading-none">
                           Free
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => setUserMenuOpen((prev) => !prev)}
-                          title="Click to switch preview role (Admin / Editor / Viewer)"
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium leading-none border cursor-pointer transition-colors ${
-                            userRole === "Viewer"
-                              ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] hover:bg-[#FEF3C7]"
-                              : userRole === "Editor"
-                              ? "bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD] hover:bg-[#E0F2FE]"
-                              : "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0] hover:bg-[#F1F5F9]"
-                          }`}
-                        >
-                          <span>{userRole}</span>
-                          <ChevronDown className="w-2.5 h-2.5 opacity-70" />
-                        </button>
+                        {userRole !== "Admin" && (
+                          <span className="text-[11px] font-medium text-[#64748B]">
+                            · {userRole}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -333,7 +325,7 @@ export function Sidebar({
       {/* Desktop / Tablet Persistent Sidebar */}
       <aside
         className={`hidden md:block shrink-0 transition-[width] duration-200 ${
-          collapsed ? "w-[64px]" : "w-[232px]"
+          collapsed ? "w-[64px]" : "w-[220px]"
         }`}
       >
         <div className="sticky top-0 h-screen">

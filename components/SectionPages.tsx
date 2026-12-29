@@ -25,9 +25,9 @@ const APPS: ConnectorKey[] = [
 ];
 
 const primary =
-  "h-9 px-4 rounded bg-[#4C5AFF] hover:bg-[#124ACC] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed";
+  "h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] text-white text-[13px] font-medium inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed";
 const secondary =
-  "h-9 px-4 rounded border border-[#D1D5DB] bg-white hover:bg-[#F8FAFC] text-[13px] font-medium text-[#0F172A]";
+  "h-9 px-4 rounded-md border border-[#D1D5DB] bg-white hover:bg-[#F8FAFC] text-[13px] font-medium text-[#0F172A]";
 
 function Page({ title, subtitle, actions, onOpenNav, children }: {
   title: string; subtitle: string; actions?: React.ReactNode; onOpenNav: () => void; children: React.ReactNode;
@@ -38,7 +38,7 @@ function Page({ title, subtitle, actions, onOpenNav, children }: {
         <div className="flex items-start gap-2.5">
           <MobileNavTrigger onOpen={onOpenNav} />
           <div>
-            <h1 className="text-[22px] font-medium text-[#0F172A] leading-tight">{title}</h1>
+            <h1 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">{title}</h1>
             <p className="text-[12.5px] text-[#475569] mt-0.5">{subtitle}</p>
           </div>
         </div>
@@ -83,7 +83,7 @@ export function CredentialsPage({ onOpenNav, credentials, onAdd, canAdd }: {
   const [name, setName] = useState("");
   const search = query.trim().toLowerCase();
   const shown = credentials.filter((c) => `${CONNECTOR_LABELS[c.app]} ${c.name}`.toLowerCase().includes(search));
-  const field = "w-full h-9 px-3 text-[13px] bg-white border border-[#D1D5DB] rounded text-[#0F172A] placeholder:text-[#6B7280]";
+  const field = "w-full h-9 px-3 text-[13px] bg-white border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#4C5AFF] focus:ring-2 focus:ring-[#4C5AFF]/15";
 
   return (
     <Page title="Credentials" subtitle="Manage your credentials with a customized experience" onOpenNav={onOpenNav}

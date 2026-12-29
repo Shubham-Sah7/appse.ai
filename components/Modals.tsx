@@ -9,6 +9,9 @@ import {
   CheckCircle2,
   GitBranch,
   GitMerge,
+  Info,
+  Loader2,
+  Trash2,
   X,
 } from "lucide-react";
 import { ConnectorIcon } from "@/components/AppIcons";
@@ -114,6 +117,7 @@ export function TagEditorModal({
   const [description, setDescription] = useState(
     initialTag?.description ?? ""
   );
+  const [submitting, setSubmitting] = useState(false);
 
   const exactDuplicate = useMemo(
     () => findExactDuplicateTag(name, allTags, initialTag?.id),
@@ -135,13 +139,16 @@ export function TagEditorModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || exactDuplicate) return;
-    onSave({
-      name: name.trim(),
-      category,
-      color,
-      description: description.trim(),
-    });
+    if (!name.trim() || exactDuplicate || submitting) return;
+    setSubmitting(true);
+    setTimeout(() => {
+      onSave({
+        name: name.trim(),
+        category,
+        color,
+        description: description.trim(),
+      });
+    }, 120);
   };
 
   return (
@@ -299,10 +306,15 @@ export function TagEditorModal({
           </button>
           <button
             type="submit"
-            disabled={!name.trim() || Boolean(exactDuplicate)}
-            className="h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] disabled:opacity-45 disabled:pointer-events-none text-white text-[13px] font-medium cursor-pointer"
+            disabled={!name.trim() || Boolean(exactDuplicate) || submitting}
+            className="h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] disabled:opacity-45 disabled:pointer-events-none text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
-            {mode === "create" ? "Create Tag" : "Save Changes"}
+            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {submitting
+              ? "Saving..."
+              : mode === "create"
+              ? "Create Tag"
+              : "Save Changes"}
           </button>
         </div>
       </form>
@@ -349,6 +361,7 @@ export function MergeTagModal({
   }, [initialTargetTagId, sourceTag.name, candidateTargets]);
 
   const [targetId, setTargetId] = useState(defaultTarget);
+  const [merging, setMerging] = useState(false);
   const targetTag = candidateTargets.find((t) => t.id === targetId);
 
   const affectedWorkflows = useMemo(
@@ -434,11 +447,16 @@ export function MergeTagModal({
         </button>
         <button
           type="button"
-          disabled={!targetTag}
-          onClick={() => targetTag && onConfirmMerge(sourceTag.id, targetTag.id)}
-          className="h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] disabled:opacity-45 text-white text-[13px] font-medium cursor-pointer"
+          disabled={!targetTag || merging}
+          onClick={() => {
+            if (!targetTag || merging) return;
+            setMerging(true);
+            setTimeout(() => onConfirmMerge(sourceTag.id, targetTag.id), 140);
+          }}
+          className="h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
         >
-          Merge Tags
+          {merging && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          {merging ? "Merging..." : "Merge Tags"}
         </button>
       </div>
     </ModalFrame>
@@ -460,31 +478,83 @@ export function DeleteTagModal({
   onConfirmDelete: (tagId: string) => void;
   onClose: () => void;
 }) {
+  const [deleting, setDeleting] = useState(false);
   const count = affectedWorkflows.length;
+
   return (
-    <ModalFrame title="This action cannot be undone!" onClose={onClose} maxWidth="max-w-[560px]">
-      <div className="p-5">
-        <p className="text-[15px] leading-7 text-[#6B7280]">
-          You&rsquo;re about to delete the tag <TagBadge tag={tag} size="sm" />.{" "}
-          {count > 0
-            ? `It will be removed from ${count} workflow${count === 1 ? "" : "s"}. The workflows won’t be deleted and will keep running.`
-            : "No workflows use it."}
-        </p>
-        {count > 0 && (
-          <ul className="mt-4 max-h-[132px] overflow-y-auto rounded border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
-            {affectedWorkflows.map((wf) => (
-              <li key={wf.id} className="px-3 py-2 text-[13px] text-[#0F172A] truncate">{wf.name}</li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-6 grid grid-cols-2 gap-4">
-          <button type="button" onClick={() => onConfirmDelete(tag.id)} className="h-10 rounded bg-[#4C5AFF] hover:bg-[#124ACC] text-white text-[14px] font-medium">
-            Delete
-          </button>
-          <button type="button" onClick={onClose} className="h-10 rounded border border-[#D1D5DB] bg-white hover:bg-[#F8FAFC] text-[14px] font-medium text-[#0F172A]">
-            Cancel
-          </button>
+    <ModalFrame
+      title={`Delete "${tag.name}" tag?`}
+      subtitle="This action removes the tag from your workspace taxonomy."
+      onClose={onClose}
+      maxWidth="max-w-[500px]"
+    >
+      <div className="p-5 space-y-4">
+        <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#F8FAFC] border border-[#E4E8F0]">
+          <TagBadge tag={tag} size="sm" />
+          <span className="text-[12px] text-[#64748B] tabular-nums">
+            Used in <strong className="text-[#0F172A]">{count}</strong> workflow
+            {count === 1 ? "" : "s"}
+          </span>
         </div>
+
+        {count > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-[12px] font-medium text-[#334155]">
+              Affected workflows ({count}):
+            </p>
+            <ul className="max-h-[120px] overflow-y-auto rounded-lg border border-[#E2E8F0] divide-y divide-[#F1F5F9]">
+              {affectedWorkflows.map((wf) => (
+                <li
+                  key={wf.id}
+                  className="px-3 py-2 text-[12.5px] text-[#0F172A] flex items-center justify-between gap-2"
+                >
+                  <span className="truncate font-medium">{wf.name}</span>
+                  <span className="text-[11px] text-[#64748B] shrink-0">
+                    {wf.workflowType}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[12px] text-[#065F46] flex items-start gap-2">
+          <Info className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+          <p>
+            <strong>Workflows will NOT be deleted.</strong> Deleting this tag
+            only detaches it from{" "}
+            {count === 0
+              ? "your tag list"
+              : `these ${count} workflow${count === 1 ? "" : "s"}`}
+            — they will continue running normally.
+          </p>
+        </div>
+      </div>
+
+      <div className="px-5 py-3.5 border-t border-[#E4E8F0] bg-[#F8FAFC] flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-9 px-3.5 rounded-md border border-[#D1D5DB] bg-white hover:bg-[#F1F5F9] text-[13px] font-medium text-[#0F172A] cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={deleting}
+          onClick={() => {
+            setDeleting(true);
+            setTimeout(() => onConfirmDelete(tag.id), 140);
+          }}
+          className="h-9 px-4 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          {deleting ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Trash2 className="w-3.5 h-3.5" />
+          )}
+          {deleting ? "Deleting..." : "Delete Tag"}
+        </button>
       </div>
     </ModalFrame>
   );
@@ -520,6 +590,7 @@ export function CreateWorkflowModal({
   const [workflowType, setWorkflowType] = useState<WorkflowType>("Sync");
   const [pairIndex, setPairIndex] = useState(0);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const toggleTag = (id: string) => {
     setSelectedTagIds((prev) =>
@@ -529,13 +600,16 @@ export function CreateWorkflowModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    onCreate({
-      name: name.trim(),
-      workflowType,
-      connectors: CONNECTOR_PAIRS[pairIndex].connectors,
-      tagIds: selectedTagIds,
-    });
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    setTimeout(() => {
+      onCreate({
+        name: name.trim(),
+        workflowType,
+        connectors: CONNECTOR_PAIRS[pairIndex].connectors,
+        tagIds: selectedTagIds,
+      });
+    }, 120);
   };
 
   return (
@@ -661,10 +735,11 @@ export function CreateWorkflowModal({
           </button>
           <button
             type="submit"
-            disabled={!name.trim()}
-            className="h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] disabled:opacity-45 text-white text-[13px] font-medium cursor-pointer"
+            disabled={!name.trim() || submitting}
+            className="h-9 px-4 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
-            Create Workflow
+            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {submitting ? "Creating..." : "Create Workflow"}
           </button>
         </div>
       </form>

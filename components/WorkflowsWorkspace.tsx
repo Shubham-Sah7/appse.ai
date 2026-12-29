@@ -11,7 +11,6 @@ import {
   Plus,
   Search,
   Send,
-  Tags,
   X,
 } from "lucide-react";
 import { AppsConnectMark } from "@/components/AppIcons";
@@ -276,9 +275,37 @@ export function WorkflowsWorkspace({
     return newTag;
   };
 
+  const handleCreateStandaloneTag = (input: {
+    name: string;
+    category: TagCategory;
+    color: TagColorId;
+  }): Tag => {
+    const newTag: Tag = {
+      id: `tag-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: input.name.trim(),
+      category: input.category,
+      color: input.color,
+      createdAt: new Date().toISOString(),
+    };
+    updateWorkspaceState((prev) => ({
+      ...prev,
+      tags: [...prev.tags, newTag],
+    }));
+    pushToast({
+      variant: "info",
+      title: `Created "${newTag.name}"`,
+      description: `Staged in ${newTag.category} tags for bulk apply.`,
+    });
+    return newTag;
+  };
+
   const handleBulkAddTags = (workflowIds: string[], tagIdsToAdd: string[]) => {
     const targetSet = new Set(workflowIds);
-    const snapshot = workflows;
+    const previousTagsById = new Map(
+      workflows
+        .filter((w) => targetSet.has(w.id))
+        .map((w) => [w.id, w.tagIds])
+    );
 
     updateWorkspaceState((prev) => ({
       ...prev,
@@ -297,7 +324,14 @@ export function WorkflowsWorkspace({
       description: "Existing tags were preserved.",
       actionLabel: "Undo",
       onAction: () => {
-        updateWorkspaceState((prev) => ({ ...prev, workflows: snapshot }));
+        updateWorkspaceState((prev) => ({
+          ...prev,
+          workflows: prev.workflows.map((wf) =>
+            previousTagsById.has(wf.id)
+              ? { ...wf, tagIds: previousTagsById.get(wf.id)! }
+              : wf
+          ),
+        }));
         pushToast({
           variant: "info",
           title: "Bulk tag addition undone",
@@ -312,7 +346,11 @@ export function WorkflowsWorkspace({
   ) => {
     const targetSet = new Set(workflowIds);
     const removeSet = new Set(tagIdsToRemove);
-    const snapshot = workflows;
+    const previousTagsById = new Map(
+      workflows
+        .filter((w) => targetSet.has(w.id))
+        .map((w) => [w.id, w.tagIds])
+    );
 
     updateWorkspaceState((prev) => ({
       ...prev,
@@ -333,7 +371,14 @@ export function WorkflowsWorkspace({
       description: "Workflows remain intact.",
       actionLabel: "Undo",
       onAction: () => {
-        updateWorkspaceState((prev) => ({ ...prev, workflows: snapshot }));
+        updateWorkspaceState((prev) => ({
+          ...prev,
+          workflows: prev.workflows.map((wf) =>
+            previousTagsById.has(wf.id)
+              ? { ...wf, tagIds: previousTagsById.get(wf.id)! }
+              : wf
+          ),
+        }));
         pushToast({
           variant: "info",
           title: "Bulk tag removal undone",
@@ -529,6 +574,34 @@ export function WorkflowsWorkspace({
     });
   };
 
+  const handleDeleteWorkflow = (workflow: Workflow) => {
+    const deletedIndex = workflows.findIndex((w) => w.id === workflow.id);
+    updateWorkspaceState((prev) => ({
+      ...prev,
+      workflows: prev.workflows.filter((w) => w.id !== workflow.id),
+    }));
+    setSelectedIds((prev) => prev.filter((id) => id !== workflow.id));
+    setOpenTagPopoverWorkflowId(null);
+    pushToast({
+      variant: "info",
+      title: `Deleted "${workflow.name}"`,
+      description: "Tags remain available in Tag Manager.",
+      actionLabel: "Undo",
+      onAction: () => {
+        updateWorkspaceState((prev) => {
+          if (prev.workflows.some((w) => w.id === workflow.id)) return prev;
+          const next = [...prev.workflows];
+          next.splice(
+            Math.max(0, Math.min(deletedIndex, next.length)),
+            0,
+            workflow
+          );
+          return { ...prev, workflows: next };
+        });
+      },
+    });
+  };
+
   const handleFilterByTagFromManager = (tagId: string) => {
     setActiveTab("all");
     setFilters({
@@ -552,7 +625,7 @@ export function WorkflowsWorkspace({
           <div className="flex items-start gap-2.5">
             <MobileNavTrigger onOpen={onOpenMobileSidebar} />
             <div>
-              <h1 className="text-[22px] font-medium text-[#0F172A] leading-tight">
+              <h1 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">
                 Workflows
               </h1>
               <p className="text-[12.5px] text-[#64748B] mt-0.5">
@@ -572,8 +645,8 @@ export function WorkflowsWorkspace({
                   if (activeTab === "tags") setActiveTab("all");
                   setFilters((prev) => ({ ...prev, search: val }));
                 }}
-                placeholder="Search by Workflow name"
-                aria-label="Search workflows"
+                placeholder="Search workflows, tags, or apps..."
+                aria-label="Search workflows, tags, or apps"
                 className="w-full sm:w-[250px] h-9 pl-9 pr-8 text-[13px] bg-white border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#4C5AFF] focus:ring-2 focus:ring-[#4C5AFF]/15"
               />
               {filters.search && (
@@ -611,19 +684,14 @@ export function WorkflowsWorkspace({
 
         {/* Appse AI Plan Banner matching Screenshot 3 */}
         {!bannerDismissed && (
-          <div className="relative rounded-lg border border-[#E4E8F0] bg-[#F8FAFF] px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3.5">
-              <div className="hidden sm:flex w-9 h-9 rounded-lg bg-white border border-[#DCE2EC] items-center justify-center text-[#4C5AFF] shrink-0">
-                <Crown className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-[#0F172A]">
-                  You might be pausing your automation growth!
-                </p>
-                <p className="text-[12px] text-[#64748B]">
-                  Get ready to scale with fast and scalable plans.
-                </p>
-              </div>
+          <div className="relative rounded-lg border border-[#E4E8F0] bg-[#F8FAFF] px-4 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-[13px] font-semibold text-[#0F172A]">
+                You might be pausing your automation growth!
+              </p>
+              <p className="text-[12px] text-[#64748B]">
+                Get ready to scale with fast and scalable plans.
+              </p>
             </div>
 
             <div className="flex items-center gap-3 self-end sm:self-center">
@@ -671,7 +739,6 @@ export function WorkflowsWorkspace({
             active={activeTab === "tags"}
             label="Manage Tags"
             count={tags.length}
-            icon={<Tags className="w-3.5 h-3.5" />}
             onClick={() => {
               setActiveTab("tags");
               setSelectedIds([]);
@@ -709,20 +776,28 @@ export function WorkflowsWorkspace({
           />
         ) : (
           <div className="space-y-3">
-            {/* Filter & Grouping Toolbar */}
-            <FilterBar
-              tags={tags}
-              usageCounts={usageCounts}
-              filters={filters}
-              totalCount={tabBaseWorkflows.length}
-              filteredCount={filteredWorkflows.length}
-              visibleAllSelected={visibleAllSelected}
-              visibleSomeSelected={visibleSomeSelected}
-              hasVisibleRows={filteredWorkflows.length > 0}
-              onToggleSelectAllVisible={handleToggleSelectAllVisible}
-              onUpdateFilters={setFilters}
-              onClearAllFilters={() => setFilters(DEFAULT_FILTERS)}
-            />
+            {/* Filter & Grouping Toolbar (shown when tab has workflows) */}
+            {tabBaseWorkflows.length > 0 && (
+              <FilterBar
+                tags={tags}
+                usageCounts={usageCounts}
+                filters={filters}
+                totalCount={tabBaseWorkflows.length}
+                filteredCount={filteredWorkflows.length}
+                visibleAllSelected={visibleAllSelected}
+                visibleSomeSelected={visibleSomeSelected}
+                selectedCount={selectedWorkflows.length}
+                hasVisibleRows={filteredWorkflows.length > 0}
+                onToggleSelectAllVisible={handleToggleSelectAllVisible}
+                onUpdateFilters={setFilters}
+                onClearAllFilters={() => setFilters(DEFAULT_FILTERS)}
+                onOpenTagManager={() => {
+                  setActiveTab("tags");
+                  setSelectedIds([]);
+                  setOpenTagPopoverWorkflowId(null);
+                }}
+              />
+            )}
 
             {/* Bulk Tag Assignment Contextual Toolbar */}
             <BulkActionToolbar
@@ -731,8 +806,8 @@ export function WorkflowsWorkspace({
               userRole={userRole}
               onBulkAddTags={handleBulkAddTags}
               onBulkRemoveTags={handleBulkRemoveTags}
+              onCreateTag={handleCreateStandaloneTag}
               onClearSelection={() => setSelectedIds([])}
-              onOpenTagManager={() => setActiveTab("tags")}
             />
 
             {/* List / Empty States */}
@@ -756,6 +831,29 @@ export function WorkflowsWorkspace({
                   Browse All workflows
                 </button>
               </div>
+            ) : tabBaseWorkflows.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-[#DCE2EC] bg-[#F8FAFC]/50 py-14 px-4 text-center">
+                <div className="w-10 h-10 rounded-full bg-white border border-[#E4E8F0] flex items-center justify-center mx-auto mb-3">
+                  <Plus className="w-4 h-4 text-[#4C5AFF]" />
+                </div>
+                <p className="text-[14px] font-semibold text-[#0F172A]">
+                  No workflows yet
+                </p>
+                <p className="text-[12.5px] text-[#64748B] mt-1 max-w-md mx-auto">
+                  Create your first workflow and organize it with Department and
+                  Process tags.
+                </p>
+                {userRole !== "Viewer" && (
+                  <button
+                    type="button"
+                    onClick={() => setCreateWorkflowOpen(true)}
+                    className="mt-4 h-8 px-3.5 rounded-md bg-[#4C5AFF] hover:bg-[#124ACC] text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Create workflow
+                  </button>
+                )}
+              </div>
             ) : filteredWorkflows.length === 0 ? (
               /* Empty Search / Filter Results State */
               <div className="rounded-lg border border-dashed border-[#DCE2EC] bg-[#F8FAFC]/50 py-14 px-4 text-center">
@@ -768,7 +866,7 @@ export function WorkflowsWorkspace({
                 </p>
                 <p className="text-[12.5px] text-[#64748B] mt-1 max-w-md mx-auto">
                   {filters.matchMode === "all" && filters.tagIds.length > 1
-                    ? "Your filter is set to Match all (AND). Try removing a filter or switching to Smart / Any match."
+                    ? "Your filter is set to Every tag (Strict AND). Try removing a filter or switching to All groups (AND) or Any tag (OR)."
                     : "Adjust your search term or clear active Department, Process, and Type filters to see all workflows."}
                 </p>
                 {hasActiveFilters && (
@@ -783,29 +881,33 @@ export function WorkflowsWorkspace({
               </div>
             ) : filters.groupBy === "none" ? (
               <div className="space-y-2.5">
-                {filteredWorkflows.map((wf) => (
-                  <WorkflowRow
-                    key={wf.id}
-                    workflow={wf}
-                    allTags={tags}
-                    usageCounts={usageCounts}
-                    selected={selectedSet.has(wf.id)}
-                    userRole={userRole}
-                    isTagPopoverOpen={openTagPopoverWorkflowId === wf.id}
-                    onTagPopoverChange={(open) =>
-                      setOpenTagPopoverWorkflowId(open ? wf.id : null)
-                    }
-                    onToggleSelect={handleToggleSelectRow}
-                    onToggleActive={handleToggleActive}
-                    onToggleTag={handleToggleWorkflowTag}
-                    onCreateAndAssignTag={handleCreateAndAssignTag}
-                    onOpenTagManager={() => setActiveTab("tags")}
-                    onViewExecutions={setPreviewWorkflow}
-                    onDuplicateWorkflow={handleDuplicateWorkflow}
-                    onSubmitAsTemplate={handleSubmitAsTemplate}
-                    onRestrictedAttempt={handleRestrictedAttempt}
-                  />
-                ))}
+                {filteredWorkflows.map((wf) => {
+                  const popoverKey = `flat:${wf.id}`;
+                  return (
+                    <WorkflowRow
+                      key={wf.id}
+                      workflow={wf}
+                      allTags={tags}
+                      usageCounts={usageCounts}
+                      selected={selectedSet.has(wf.id)}
+                      userRole={userRole}
+                      isTagPopoverOpen={openTagPopoverWorkflowId === popoverKey}
+                      onTagPopoverChange={(open) =>
+                        setOpenTagPopoverWorkflowId(open ? popoverKey : null)
+                      }
+                      onToggleSelect={handleToggleSelectRow}
+                      onToggleActive={handleToggleActive}
+                      onToggleTag={handleToggleWorkflowTag}
+                      onCreateAndAssignTag={handleCreateAndAssignTag}
+                      onOpenTagManager={() => setActiveTab("tags")}
+                      onViewExecutions={setPreviewWorkflow}
+                      onDuplicateWorkflow={handleDuplicateWorkflow}
+                      onSubmitAsTemplate={handleSubmitAsTemplate}
+                      onDeleteWorkflow={handleDeleteWorkflow}
+                      onRestrictedAttempt={handleRestrictedAttempt}
+                    />
+                  );
+                })}
               </div>
             ) : (
               /* Grouped View by Department or Process */
@@ -851,31 +953,37 @@ export function WorkflowsWorkspace({
 
                       {!isCollapsed && (
                         <div className="px-3 pb-3 pt-1 space-y-2.5">
-                          {group.workflows.map((wf) => (
-                            <WorkflowRow
-                              key={`${group.key}-${wf.id}`}
-                              workflow={wf}
-                              allTags={tags}
-                              usageCounts={usageCounts}
-                              selected={selectedSet.has(wf.id)}
-                              userRole={userRole}
-                              isTagPopoverOpen={
-                                openTagPopoverWorkflowId === wf.id
-                              }
-                              onTagPopoverChange={(open) =>
-                                setOpenTagPopoverWorkflowId(open ? wf.id : null)
-                              }
-                              onToggleSelect={handleToggleSelectRow}
-                              onToggleActive={handleToggleActive}
-                              onToggleTag={handleToggleWorkflowTag}
-                              onCreateAndAssignTag={handleCreateAndAssignTag}
-                              onOpenTagManager={() => setActiveTab("tags")}
-                              onViewExecutions={setPreviewWorkflow}
-                              onDuplicateWorkflow={handleDuplicateWorkflow}
-                              onSubmitAsTemplate={handleSubmitAsTemplate}
-                              onRestrictedAttempt={handleRestrictedAttempt}
-                            />
-                          ))}
+                          {group.workflows.map((wf) => {
+                            const popoverKey = `${group.key}:${wf.id}`;
+                            return (
+                              <WorkflowRow
+                                key={popoverKey}
+                                workflow={wf}
+                                allTags={tags}
+                                usageCounts={usageCounts}
+                                selected={selectedSet.has(wf.id)}
+                                userRole={userRole}
+                                isTagPopoverOpen={
+                                  openTagPopoverWorkflowId === popoverKey
+                                }
+                                onTagPopoverChange={(open) =>
+                                  setOpenTagPopoverWorkflowId(
+                                    open ? popoverKey : null
+                                  )
+                                }
+                                onToggleSelect={handleToggleSelectRow}
+                                onToggleActive={handleToggleActive}
+                                onToggleTag={handleToggleWorkflowTag}
+                                onCreateAndAssignTag={handleCreateAndAssignTag}
+                                onOpenTagManager={() => setActiveTab("tags")}
+                                onViewExecutions={setPreviewWorkflow}
+                                onDuplicateWorkflow={handleDuplicateWorkflow}
+                                onSubmitAsTemplate={handleSubmitAsTemplate}
+                                onDeleteWorkflow={handleDeleteWorkflow}
+                                onRestrictedAttempt={handleRestrictedAttempt}
+                              />
+                            );
+                          })}
                         </div>
                       )}
                     </section>

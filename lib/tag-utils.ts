@@ -75,18 +75,54 @@ export function findSimilarTag(
   if (exact) return exact;
 
   const canonicalInput = TAG_SYNONYM_MAP[normalized] ?? normalized;
+  const singularInput =
+    canonicalInput.length > 3 && canonicalInput.endsWith("s")
+      ? canonicalInput.slice(0, -1)
+      : canonicalInput;
 
   return tags.find((t) => {
     if (t.id === excludeTagId) return false;
     const normExisting = normalizeTagKey(t.name);
     const canonicalExisting = TAG_SYNONYM_MAP[normExisting] ?? normExisting;
+    const singularExisting =
+      canonicalExisting.length > 3 && canonicalExisting.endsWith("s")
+        ? canonicalExisting.slice(0, -1)
+        : canonicalExisting;
+
     return (
       normExisting === normalized ||
       canonicalExisting === canonicalInput ||
+      (singularInput.length >= 4 && singularInput === singularExisting) ||
       (normalized.length >= 4 &&
-        (normExisting.replace(/\s/g, "") === normalized.replace(/\s/g, "")))
+        normExisting.replace(/\s/g, "") === normalized.replace(/\s/g, ""))
     );
   });
+}
+
+export interface DuplicatePair {
+  source: Tag;
+  target: Tag;
+}
+
+export function findPotentialDuplicatePairs(tags: Tag[]): DuplicatePair[] {
+  const pairs: DuplicatePair[] = [];
+  const seen = new Set<string>();
+
+  for (const tag of tags) {
+    const match = findSimilarTag(tag.name, tags, tag.id);
+    if (!match) continue;
+    const key = [tag.id, match.id].sort().join(":");
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    // Prefer keeping the longer/canonical name as target (e.g. O2C -> Order-to-Cash)
+    if (tag.name.length <= match.name.length) {
+      pairs.push({ source: tag, target: match });
+    } else {
+      pairs.push({ source: match, target: tag });
+    }
+  }
+  return pairs;
 }
 
 export function getTagColorMeta(color: TagColorId) {

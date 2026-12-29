@@ -45,7 +45,6 @@ export function WorkflowTagCell({
   const triggerRef = useRef<HTMLDivElement>(null);
   const overflowRef = useRef<HTMLDivElement>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
 
   useEffect(() => {
     if (!overflowOpen) return;
@@ -83,11 +82,6 @@ export function WorkflowTagCell({
       return;
     }
     setOverflowOpen(false);
-    if (triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUpward(spaceBelow < 360 && rect.top > 360);
-    }
     onOpenChange(!isOpen);
   };
 
@@ -143,7 +137,7 @@ export function WorkflowTagCell({
                   setOverflowOpen((prev) => !prev);
                 }}
                 title={`${overflowCount} more tags — click to view all ${resolvedTags.length} tags`}
-                className="inline-flex items-center gap-1 h-[22px] px-2 rounded-[5px] border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#EEF2FF] hover:border-[#A5B4FC] text-[11.5px] font-semibold text-[#475569] hover:text-[#4C5AFF] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 h-[22px] px-2 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] hover:border-[#4C5AFF] text-[11.5px] font-medium text-[#475569] hover:text-[#4C5AFF] transition-colors cursor-pointer"
               >
                 +{overflowCount}
               </button>
@@ -252,7 +246,7 @@ export function WorkflowTagCell({
           assignedTagIds={tagIds}
           allTags={allTags}
           usageCounts={usageCounts}
-          openUpward={openUpward}
+          anchorRef={triggerRef}
           onToggleTag={onToggleTag}
           onCreateAndAssignTag={onCreateAndAssignTag}
           onOpenTagManager={onOpenTagManager}

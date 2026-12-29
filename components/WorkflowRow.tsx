@@ -8,6 +8,7 @@ import {
   MoreVertical,
   Send,
   Tags,
+  Trash2,
 } from "lucide-react";
 import { ConnectorIcon } from "@/components/AppIcons";
 import { Avatar } from "@/components/Avatar";
@@ -39,6 +40,7 @@ interface WorkflowRowProps {
   onViewExecutions: (workflow: Workflow) => void;
   onDuplicateWorkflow: (workflow: Workflow) => void;
   onSubmitAsTemplate: (workflow: Workflow) => void;
+  onDeleteWorkflow: (workflow: Workflow) => void;
   onRestrictedAttempt: (reason: string) => void;
 }
 
@@ -58,6 +60,7 @@ export function WorkflowRow({
   onViewExecutions,
   onDuplicateWorkflow,
   onSubmitAsTemplate,
+  onDeleteWorkflow,
   onRestrictedAttempt,
 }: WorkflowRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,8 +73,15 @@ export function WorkflowRow({
         setMenuOpen(false);
       }
     }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
     document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, [menuOpen]);
 
   const isReadOnly =
@@ -85,10 +95,12 @@ export function WorkflowRow({
 
   return (
     <div
-      className={`group rounded-lg border px-4 py-2.5 transition-colors ${
+      className={`group rounded-lg border px-4 py-3 transition-colors ${
+        isTagPopoverOpen || menuOpen ? "relative z-30" : "relative"
+      } ${
         selected
           ? "border-[#A5B4FC] bg-[#F8FAFF]"
-          : "border-[#E4E8F0] bg-white hover:border-[#CBD5E1]"
+          : "border-[#E4E8F0] bg-white hover:border-[#CBD5E1] hover:bg-[#FAFBFD]"
       }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -99,50 +111,44 @@ export function WorkflowRow({
             checked={selected}
             onChange={() => onToggleSelect(workflow.id)}
             aria-label={`Select ${workflow.name}`}
-            className="mt-2.5 lg:mt-0 w-4 h-4 rounded-[4px] border-[#CBD5E1] accent-[#4C5AFF] shrink-0 cursor-pointer"
+            className="mt-2 lg:mt-0 w-4 h-4 rounded-[4px] border-[#CBD5E1] accent-[#4C5AFF] shrink-0 cursor-pointer"
           />
 
           {/* Connector icons cluster matching Appse AI screenshot */}
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0 w-[120px]">
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0 w-[108px]">
             {workflow.connectors.slice(0, 3).map((conn, idx) => (
               <ConnectorIcon key={`${workflow.id}-c-${idx}`} connector={conn} />
             ))}
           </div>
 
           <div className="min-w-0 flex-1 xl:flex xl:items-center xl:gap-5">
-            <div className="min-w-0 xl:w-[300px] xl:shrink-0">
-            <div className="flex items-center flex-wrap xl:flex-nowrap gap-2">
-              <button
-                type="button"
-                onClick={() => onViewExecutions(workflow)}
-                className="text-[14px] font-medium text-[#0F172A] hover:text-[#4C5AFF] transition-colors truncate text-left cursor-pointer"
-              >
-                {workflow.name}
-              </button>
-
-              <span className="inline-flex items-center shrink-0 h-[19px] px-1.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[10.5px] font-medium text-[#475569]">
-                {workflow.workflowType}
-              </span>
-
-              {workflow.isProtected && (
-                <span
-                  title="Protected workflow — Admin permission required to edit tags"
-                  className="inline-flex shrink-0 items-center gap-1 h-[19px] px-1.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[10.5px] font-medium text-[#B45309]"
+            <div className="min-w-0 xl:w-[270px] xl:shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onViewExecutions(workflow)}
+                  className="text-[14px] font-medium text-[#0F172A] hover:text-[#4C5AFF] transition-colors truncate text-left cursor-pointer"
                 >
-                  <Lock className="w-2.5 h-2.5" />
-                  Protected
+                  {workflow.name}
+                </button>
+
+                {workflow.isProtected && (
+                  <Lock
+                    className="w-3.5 h-3.5 text-[#94A3B8] shrink-0"
+                    aria-label="Protected workflow — Admin permission required"
+                  />
+                )}
+              </div>
+
+              <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5 text-[12px] text-[#64748B]">
+                <span>{workflow.workflowType}</span>
+                <span aria-hidden="true">·</span>
+                <span>Last modified {workflow.lastModified}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">
+                  {workflow.executionsCount.toLocaleString()} runs
                 </span>
-              )}
-            </div>
-
-            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[12px] text-[#64748B]">
-              <span>Last modified {workflow.lastModified}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {workflow.executionsCount.toLocaleString()} executions
-              </span>
-            </div>
-
+              </div>
             </div>
 
             {/* Inline Department & Process Tags */}
@@ -290,6 +296,25 @@ export function WorkflowRow({
                     {workflow.isSubmitted
                       ? "Move to All workflows"
                       : "Submit as template"}
+                  </span>
+                  {isReadOnly && <Lock className="w-3 h-3 text-[#94A3B8]" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    if (isReadOnly) {
+                      onRestrictedAttempt(restrictionMessage);
+                      return;
+                    }
+                    onDeleteWorkflow(workflow);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[12.5px] text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete workflow
                   </span>
                   {isReadOnly && <Lock className="w-3 h-3 text-[#94A3B8]" />}
                 </button>

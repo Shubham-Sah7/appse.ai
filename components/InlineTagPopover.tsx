@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertTriangle,
   Building2,
@@ -24,7 +30,7 @@ interface InlineTagPopoverProps {
   assignedTagIds: string[];
   allTags: Tag[];
   usageCounts: Record<string, number>;
-  openUpward?: boolean;
+  anchorRef?: React.RefObject<HTMLElement | null>;
   onToggleTag: (tagId: string) => void;
   onCreateAndAssignTag: (input: {
     name: string;
@@ -40,7 +46,7 @@ export function InlineTagPopover({
   assignedTagIds,
   allTags,
   usageCounts,
-  openUpward = false,
+  anchorRef,
   onToggleTag,
   onCreateAndAssignTag,
   onOpenTagManager,
@@ -48,26 +54,55 @@ export function InlineTagPopover({
 }: InlineTagPopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const [query, setQuery] = useState("");
   const [createMode, setCreateMode] = useState(false);
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<TagCategory>("Department");
   const [newColor, setNewColor] = useState<TagColorId>("indigo");
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
-  // Autofocus search field & Escape handler
+  // Position upward/downward dynamically without triggering React re-renders
+  useLayoutEffect(() => {
+    const el = popoverRef.current;
+    const anchor = anchorRef?.current;
+    if (!el || !anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const shouldFlipUp = spaceBelow < 360 && rect.top > 360;
+    if (shouldFlipUp) {
+      el.style.top = "auto";
+      el.style.bottom = "100%";
+      el.style.marginTop = "0px";
+      el.style.marginBottom = "6px";
+    } else {
+      el.style.bottom = "auto";
+      el.style.top = "100%";
+      el.style.marginBottom = "0px";
+      el.style.marginTop = "6px";
+    }
+  }, [anchorRef]);
+
+  // Autofocus search field, Escape, and outside click (ignoring anchor trigger)
   useEffect(() => {
     searchInputRef.current?.focus();
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        onClose();
+        if (createMode) {
+          setCreateMode(false);
+        } else {
+          onClose();
+        }
       }
     }
     function handleOutsideClick(e: MouseEvent) {
+      const target = e.target as Node;
       if (
         popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node)
+        !popoverRef.current.contains(target) &&
+        !(anchorRef?.current && anchorRef.current.contains(target))
       ) {
         onClose();
       }
@@ -79,7 +114,7 @@ export function InlineTagPopover({
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleOutsideClick);
     };
-  }, [onClose]);
+  }, [onClose, createMode, anchorRef]);
 
   const assignedSet = useMemo(() => new Set(assignedTagIds), [assignedTagIds]);
 
@@ -94,6 +129,23 @@ export function InlineTagPopover({
       : allTags;
     return sortTagsByCategoryAndName(matching);
   }, [allTags, query]);
+
+  const flatFilteredTags = useMemo(
+    () => [...filteredGroups.department, ...filteredGroups.process],
+    [filteredGroups]
+  );
+
+  const clampedHighlightIndex =
+    flatFilteredTags.length === 0
+      ? -1
+      : Math.min(highlightedIndex, flatFilteredTags.length - 1);
+
+  useEffect(() => {
+    if (clampedHighlightIndex < 0) return;
+    optionRefs.current[clampedHighlightIndex]?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [clampedHighlightIndex]);
 
   const assignedTags = useMemo(
     () => allTags.filter((t) => assignedSet.has(t.id)),
@@ -146,9 +198,7 @@ export function InlineTagPopover({
       role="dialog"
       aria-label={`Assign tags to ${workflowName}`}
       onClick={(e) => e.stopPropagation()}
-      className={`absolute left-0 z-50 w-[320px] sm:w-[340px] bg-white rounded-lg border border-[#DCE2EC] shadow-[0_4px_12px_rgba(15,23,42,0.06)] overflow-hidden ${
-        openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
-      }`}
+      className="absolute left-0 top-full mt-1.5 z-50 w-[320px] sm:w-[340px] bg-white rounded-lg border border-[#DCE2EC] shadow-[0_4px_12px_rgba(15,23,42,0.06)] overflow-hidden"
     >
       {/* Header */}
       <div className="px-3 py-2 border-b border-[#E4E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2">
@@ -186,8 +236,14 @@ export function InlineTagPopover({
                     borderColor: palette.border,
                     color: palette.text,
                   }}
-                  className="inline-flex items-center gap-1 h-[20px] px-1.5 rounded-[5px] border text-[11px] font-medium"
+                  className={`inline-flex items-center gap-1.5 h-[20px] px-1.5 border text-[11px] font-medium ${
+                    tag.category === "Process" ? "rounded-full" : "rounded-[5px]"
+                  }`}
                 >
+                  <span
+                    style={{ backgroundColor: palette.dot }}
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                  />
                   <span className="truncate max-w-[120px]">{tag.name}</span>
                   <button
                     type="button"
@@ -213,8 +269,38 @@ export function InlineTagPopover({
               ref={searchInputRef}
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search or create a tag..."
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setHighlightedIndex(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  if (flatFilteredTags.length > 0) {
+                    setHighlightedIndex((i) =>
+                      i + 1 >= flatFilteredTags.length ? 0 : i + 1
+                    );
+                  }
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  if (flatFilteredTags.length > 0) {
+                    setHighlightedIndex((i) =>
+                      i - 1 < 0 ? flatFilteredTags.length - 1 : i - 1
+                    );
+                  }
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (
+                    clampedHighlightIndex >= 0 &&
+                    flatFilteredTags[clampedHighlightIndex]
+                  ) {
+                    onToggleTag(flatFilteredTags[clampedHighlightIndex].id);
+                  } else if (query.trim() && !exactMatchForQuery) {
+                    startInlineCreate(query);
+                  }
+                }
+              }}
+              placeholder="Search or create a tag (↑↓, Enter)..."
               className="w-full h-8 pl-8 pr-7 text-[12.5px] bg-[#F8FAFC] border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:bg-white focus:border-[#4C5AFF] focus:ring-2 focus:ring-[#4C5AFF]/15"
             />
             {query && (
@@ -248,16 +334,19 @@ export function InlineTagPopover({
 
             {filteredGroups.department.length > 0 && (
               <div>
-                <div className="px-2 py-1 flex items-center gap-1.5 text-[10.5px] font-semibold text-[#64748B]">
-                  <Building2 className="w-3 h-3" />
+                <div className="px-2 py-1 text-[10.5px] font-semibold text-[#64748B]">
                   Department
                 </div>
                 <div className="space-y-0.5">
-                  {filteredGroups.department.map((tag) => (
+                  {filteredGroups.department.map((tag, idx) => (
                     <TagOptionRow
                       key={tag.id}
+                      buttonRef={(el) => {
+                        optionRefs.current[idx] = el;
+                      }}
                       tag={tag}
                       checked={assignedSet.has(tag.id)}
+                      highlighted={clampedHighlightIndex === idx}
                       usageCount={usageCounts[tag.id] ?? 0}
                       onToggle={() => onToggleTag(tag.id)}
                     />
@@ -268,16 +357,24 @@ export function InlineTagPopover({
 
             {filteredGroups.process.length > 0 && (
               <div>
-                <div className="px-2 py-1 flex items-center gap-1.5 text-[10.5px] font-semibold text-[#64748B]">
-                  <GitBranch className="w-3 h-3" />
+                <div className="px-2 py-1 text-[10.5px] font-semibold text-[#64748B]">
                   Process
                 </div>
                 <div className="space-y-0.5">
-                  {filteredGroups.process.map((tag) => (
+                  {filteredGroups.process.map((tag, idx) => (
                     <TagOptionRow
                       key={tag.id}
+                      buttonRef={(el) => {
+                        optionRefs.current[
+                          filteredGroups.department.length + idx
+                        ] = el;
+                      }}
                       tag={tag}
                       checked={assignedSet.has(tag.id)}
+                      highlighted={
+                        clampedHighlightIndex ===
+                        filteredGroups.department.length + idx
+                      }
                       usageCount={usageCounts[tag.id] ?? 0}
                       onToggle={() => onToggleTag(tag.id)}
                     />
@@ -490,22 +587,31 @@ export function InlineTagPopover({
 function TagOptionRow({
   tag,
   checked,
+  highlighted = false,
   usageCount,
+  buttonRef,
   onToggle,
 }: {
   tag: Tag;
   checked: boolean;
+  highlighted?: boolean;
   usageCount: number;
+  buttonRef?: (el: HTMLButtonElement | null) => void;
   onToggle: () => void;
 }) {
   const palette = TAG_COLORS[tag.color];
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={onToggle}
       className={`w-full flex items-center justify-between px-2 py-1.5 rounded-md text-left transition-colors cursor-pointer ${
-        checked ? "bg-[#F5F7FF]" : "hover:bg-[#F8FAFC]"
+        highlighted
+          ? "bg-[#EEF2FF] ring-1 ring-[#C7D2FE]"
+          : checked
+          ? "bg-[#F5F7FF]"
+          : "hover:bg-[#F8FAFC]"
       }`}
     >
       <span className="flex items-center gap-2 min-w-0">

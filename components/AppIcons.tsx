@@ -35,7 +35,7 @@ export function ConnectorIcon({
   connector: ConnectorKey;
   size?: "sm" | "md";
 }) {
-  const dim = size === "sm" ? "w-7 h-7" : "w-9 h-9";
+  const dim = size === "sm" ? "w-7 h-7" : "w-8 h-8";
   const label = CONNECTOR_LABELS[connector];
 
   if (connector === "blank") {

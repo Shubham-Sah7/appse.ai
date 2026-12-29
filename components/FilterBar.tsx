@@ -2,14 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpDown,
-  Building2,
   Check,
   ChevronDown,
-  Filter,
-  GitBranch,
-  Layers,
-  SlidersHorizontal,
+  Settings2,
   X,
 } from "lucide-react";
 import { TAG_COLORS } from "@/data/seed";
@@ -31,10 +26,12 @@ interface FilterBarProps {
   filteredCount: number;
   visibleAllSelected: boolean;
   visibleSomeSelected: boolean;
+  selectedCount: number;
   hasVisibleRows: boolean;
   onToggleSelectAllVisible: () => void;
   onUpdateFilters: (updater: (prev: FilterState) => FilterState) => void;
   onClearAllFilters: () => void;
+  onOpenTagManager: () => void;
 }
 
 const WORKFLOW_TYPES: WorkflowType[] = [
@@ -54,10 +51,12 @@ export function FilterBar({
   filteredCount,
   visibleAllSelected,
   visibleSomeSelected,
+  selectedCount,
   hasVisibleRows,
   onToggleSelectAllVisible,
   onUpdateFilters,
   onClearAllFilters,
+  onOpenTagManager,
 }: FilterBarProps) {
   const [openMenu, setOpenMenu] = useState<OpenDropdown>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -68,9 +67,16 @@ export function FilterBar({
         setOpenMenu(null);
       }
     }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenMenu(null);
+    }
     if (openMenu) {
       document.addEventListener("mousedown", handleOutside);
-      return () => document.removeEventListener("mousedown", handleOutside);
+      document.addEventListener("keydown", handleEscape);
+      return () => {
+        document.removeEventListener("mousedown", handleOutside);
+        document.removeEventListener("keydown", handleEscape);
+      };
     }
   }, [openMenu]);
 
@@ -194,8 +200,12 @@ export function FilterBar({
         <div className="flex flex-wrap items-center gap-2">
           {/* Select All Checkbox */}
           <label
-            title="Select all visible workflows"
-            className="inline-flex items-center gap-2 h-8 px-2.5 rounded-md border border-[#DCE2EC] bg-white hover:bg-[#F8FAFC] text-[12.5px] font-medium text-[#334155] cursor-pointer select-none"
+            title="Select or deselect all visible workflows"
+            className={`inline-flex items-center gap-2 h-8 px-2.5 rounded-md border text-[12.5px] font-medium cursor-pointer select-none transition-colors ${
+              selectedCount > 0
+                ? "border-[#4C5AFF] bg-white text-[#4C5AFF]"
+                : "border-[#DCE2EC] bg-white hover:bg-[#F8FAFC] text-[#334155]"
+            }`}
           >
             <input
               type="checkbox"
@@ -207,13 +217,14 @@ export function FilterBar({
               onChange={onToggleSelectAllVisible}
               className="w-3.5 h-3.5 rounded-[4px] border-[#CBD5E1] accent-[#4C5AFF] cursor-pointer"
             />
-            <span className="hidden sm:inline">Select</span>
+            <span className="hidden sm:inline">
+              {selectedCount > 0 ? `Selected (${selectedCount})` : "Select all"}
+            </span>
           </label>
 
           {/* Department Dropdown */}
           <div className="relative">
             <FilterTriggerButton
-              icon={Building2}
               label="Department"
               count={selectedDeptCount}
               active={openMenu === "department" || selectedDeptCount > 0}
@@ -237,6 +248,10 @@ export function FilterBar({
                     ),
                   }))
                 }
+                onOpenTagManager={() => {
+                  setOpenMenu(null);
+                  onOpenTagManager();
+                }}
               />
             )}
           </div>
@@ -244,7 +259,6 @@ export function FilterBar({
           {/* Process Dropdown */}
           <div className="relative">
             <FilterTriggerButton
-              icon={GitBranch}
               label="Process"
               count={selectedProcCount}
               active={openMenu === "process" || selectedProcCount > 0}
@@ -268,6 +282,10 @@ export function FilterBar({
                     ),
                   }))
                 }
+                onOpenTagManager={() => {
+                  setOpenMenu(null);
+                  onOpenTagManager();
+                }}
               />
             )}
           </div>
@@ -275,7 +293,6 @@ export function FilterBar({
           {/* Workflow Type Dropdown */}
           <div className="relative">
             <FilterTriggerButton
-              icon={Filter}
               label="Workflow Type"
               count={filters.workflowTypes.length}
               active={
@@ -330,7 +347,7 @@ export function FilterBar({
             }
             className={`h-8 px-2.5 rounded-md border text-[12.5px] font-medium transition-colors cursor-pointer ${
               filters.untaggedOnly
-                ? "bg-[#EEF2FF] border-[#4C5AFF] text-[#4C5AFF]"
+                ? "bg-white border-[#4C5AFF] text-[#4C5AFF]"
                 : "bg-white border-[#DCE2EC] text-[#475569] hover:bg-[#F8FAFC]"
             }`}
           >
@@ -344,11 +361,10 @@ export function FilterBar({
               onClick={() =>
                 setOpenMenu((m) => (m === "presets" ? null : "presets"))
               }
-              className="h-8 px-2.5 rounded-md border border-[#DCE2EC] bg-white hover:bg-[#F8FAFC] text-[12.5px] font-medium text-[#475569] inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-2.5 rounded-md border border-[#DCE2EC] bg-white hover:bg-[#F8FAFC] text-[12.5px] font-medium text-[#334155] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Views</span>
-              <ChevronDown className="w-3 h-3 text-[#94A3B8]" />
+              <ChevronDown className="w-3 h-3 opacity-60" />
             </button>
 
             {openMenu === "presets" && (
@@ -411,8 +427,7 @@ export function FilterBar({
 
         {/* Right: Group and sort */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center h-8 rounded-md border border-[#DCE2EC] bg-white px-2 gap-1.5 text-[12.5px]">
-            <Layers className="w-3.5 h-3.5 text-[#64748B]" />
+          <div className="inline-flex items-center h-8 rounded-md border border-[#DCE2EC] bg-white px-2.5 gap-1.5 text-[12.5px]">
             <span className="text-[#64748B] hidden sm:inline">Group:</span>
             <select
               aria-label="Group workflows by"
@@ -431,8 +446,7 @@ export function FilterBar({
             </select>
           </div>
 
-          <div className="inline-flex items-center h-8 rounded-md border border-[#DCE2EC] bg-white px-2 gap-1.5 text-[12.5px]">
-            <ArrowUpDown className="w-3.5 h-3.5 text-[#64748B]" />
+          <div className="inline-flex items-center h-8 rounded-md border border-[#DCE2EC] bg-white px-2.5 gap-1.5 text-[12.5px]">
             <span className="text-[#64748B] hidden sm:inline">Sort:</span>
             <select
               aria-label="Sort workflows by"
@@ -529,9 +543,9 @@ export function FilterBar({
                   }
                   className="h-6 px-1.5 rounded border border-[#DCE2EC] bg-white text-[11px] font-medium text-[#334155] focus:outline-none focus:border-[#4C5AFF] cursor-pointer"
                 >
-                  <option value="faceted">Smart (AND across groups)</option>
-                  <option value="all">All selected (AND)</option>
-                  <option value="any">Any selected (OR)</option>
+                  <option value="faceted">All groups (AND)</option>
+                  <option value="all">Every tag (Strict AND)</option>
+                  <option value="any">Any tag (OR)</option>
                 </select>
               </div>
             )}
@@ -557,13 +571,11 @@ export function FilterBar({
 }
 
 function FilterTriggerButton({
-  icon: Icon,
   label,
   count,
   active,
   onClick,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
   label: string;
   count: number;
   active: boolean;
@@ -575,11 +587,10 @@ function FilterTriggerButton({
       onClick={onClick}
       className={`h-8 px-2.5 rounded-md border text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
         active
-          ? "bg-[#EEF2FF] border-[#A5B4FC] text-[#4C5AFF]"
+          ? "bg-white border-[#4C5AFF] text-[#4C5AFF]"
           : "bg-white border-[#DCE2EC] text-[#334155] hover:bg-[#F8FAFC]"
       }`}
     >
-      <Icon className="w-3.5 h-3.5 shrink-0" />
       <span>{label}</span>
       {count > 0 && (
         <span className="px-1.5 py-0.2 rounded-full bg-[#4C5AFF] text-white text-[10.5px] leading-tight tabular-nums">
@@ -599,6 +610,7 @@ function TagFilterDropdown({
   usageCounts,
   onToggle,
   onClearCategory,
+  onOpenTagManager,
 }: {
   title: string;
   category: TagCategory;
@@ -607,6 +619,7 @@ function TagFilterDropdown({
   usageCounts: Record<string, number>;
   onToggle: (id: string) => void;
   onClearCategory: () => void;
+  onOpenTagManager: () => void;
 }) {
   const [search, setSearch] = useState("");
   const selectedSet = new Set(selectedIds);
@@ -616,7 +629,7 @@ function TagFilterDropdown({
   const selectedInCat = tags.filter((t) => selectedSet.has(t.id)).length;
 
   return (
-    <div className="absolute left-0 top-full mt-1.5 z-40 w-[250px] bg-white rounded-lg border border-[#DCE2EC] shadow-[0_4px_12px_rgba(15,23,42,0.06)] overflow-hidden">
+    <div className="absolute left-0 top-full mt-1.5 z-40 w-[260px] bg-white rounded-lg border border-[#DCE2EC] shadow-[0_4px_12px_rgba(15,23,42,0.06)] overflow-hidden">
       <div className="px-3 py-2 border-b border-[#F1F5F9] flex items-center justify-between">
         <span className="text-[11px] font-semibold text-[#64748B]">
           {title}
@@ -633,13 +646,26 @@ function TagFilterDropdown({
       </div>
 
       <div className="p-2 border-b border-[#F1F5F9]">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={`Search ${category.toLowerCase()} tags...`}
-          className="w-full h-7 px-2.5 text-[12px] bg-[#F8FAFC] border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:bg-white focus:border-[#4C5AFF]"
-        />
+        <div className="relative">
+          <input
+            type="text"
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={`Search ${category.toLowerCase()} tags...`}
+            className="w-full h-7 pl-2.5 pr-7 text-[12px] bg-[#F8FAFC] border border-[#DCE2EC] rounded-md text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:bg-white focus:border-[#4C5AFF]"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear filter search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#475569] cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="max-h-[210px] overflow-y-auto p-1.5 space-y-0.5">
@@ -685,6 +711,20 @@ function TagFilterDropdown({
             );
           })
         )}
+      </div>
+
+      <div className="px-2.5 py-2 border-t border-[#F1F5F9] bg-[#F8FAFC] flex items-center justify-between">
+        <span className="text-[10.5px] text-[#64748B]">
+          Select multiple to match any
+        </span>
+        <button
+          type="button"
+          onClick={onOpenTagManager}
+          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4C5AFF] hover:underline cursor-pointer"
+        >
+          <Settings2 className="w-3 h-3" />
+          Manage tags
+        </button>
       </div>
     </div>
   );

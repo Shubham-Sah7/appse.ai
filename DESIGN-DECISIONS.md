@@ -122,3 +122,27 @@ This document explains the reasoning behind the key UX, information-architecture
 **Why:**
 - A tag is a label and does not change what the workflow does.
 - Otherwise every tagged workflow would jump to the top of the list, and bulk tagging would hide which workflows were really edited.
+
+---
+
+## 12. UX Review Refinements (Dropdown Ergonomics, Sticky Bulk Bar & Governance)
+
+**Choices:**
+- **Sticky Bulk Bar + Inline Creation:** The bulk bar sticks to the top of the viewport (`sticky top-3`) when rows are checked, and `Add Tags` allows creating and staging a new tag without losing the active multi-row selection.
+- **Keyboard Navigation & Direct Filter Links:** `InlineTagPopover` supports `↑`/`↓`/`Enter`/`Esc`, while `Department` and `Process` filter dropdowns autofocus search and include direct `Manage tags` links.
+- **Destructive Delete Affordance & Duplicate Alerting:** `DeleteTagModal` pairs a red destructive confirm button (`#DC2626`) with an explicit non-destructive reassurance callout so destructive taxonomy actions stand out from neutral saves, while `TagManagerView` surfaces a top duplicate-pair alert banner alongside per-row merge hints.
+- **Plain-Language Boolean Labels:** Renamed filter match options from technical phrasing to `All groups (AND)`, `Every tag (Strict AND)`, and `Any tag (OR)`.
+
+**Why:**
+- Enterprise users frequently tag rows down a scrolled list, filter via keyboard, and clean up duplicate abbreviations (`O2C` vs `Order-to-Cash`); removing small friction points in these loops makes tagging effortless without adding extra chrome.
+
+---
+
+## 13. Presentation Polish & Visual Restraint
+
+**Choices:**
+- Unified button/input corner radii (`6px` `rounded-md` on controls, `8px` `rounded-lg` on cards/modals), page title typography (`22px font-semibold`), and `Esc` closing behavior across every modal and menu (`WorkflowRow` overflow, `FilterBar`, `InlineTagPopover`, `Help`, `Upgrade`, and tag modals).
+- Streamlined the growth banner by removing redundant inner icon chrome while keeping the core Appse AI callout faithful to the product screenshots.
+
+**Why:**
+- Consistent micro-details across every route (`Workflows`, `Home`, `Credentials`, `Notifications`) ensure the prototype feels like an integrated, shipping extension of Appse AI rather than a disconnected assignment overlay.
