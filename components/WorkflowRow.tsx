@@ -122,7 +122,7 @@ export function WorkflowRow({
           </div>
 
           <div className="min-w-0 flex-1 xl:flex xl:items-center xl:gap-5">
-            <div className="min-w-0 xl:w-[270px] xl:shrink-0">
+            <div className="min-w-0 xl:w-[310px] xl:shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"

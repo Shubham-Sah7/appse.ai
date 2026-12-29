@@ -617,7 +617,7 @@ export function WorkflowsWorkspace({
     filters.untaggedOnly;
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-white min-h-screen">
+    <div className="flex-1 flex flex-col min-w-0 bg-white">
       {/* Main Content Container */}
       <div className="flex-1 px-4 sm:px-7 pt-5 pb-8 max-w-[1320px] w-full mx-auto space-y-5">
         {/* Page Header matching Screenshot 3 */}
@@ -1067,7 +1067,7 @@ export function WorkflowsWorkspace({
       {toasts.length > 0 && (
         <div
           aria-live="polite"
-          className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[440px] max-w-[calc(100vw-2rem)]"
+          className="fixed top-[calc(var(--switcher-h)+12px)] left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[440px] max-w-[calc(100vw-2rem)]"
         >
           {toasts.map((toast) => (
             <div

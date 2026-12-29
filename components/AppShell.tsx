@@ -41,7 +41,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-screen flex bg-white text-[#0F172A]">
+    <div className="min-h-[calc(100dvh-var(--switcher-h))] flex bg-white text-[#0F172A]">
       <Sidebar
         activeNav={activeNav}
         onSelectNav={(nav) => {

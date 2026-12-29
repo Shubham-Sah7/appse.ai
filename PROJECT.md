@@ -90,7 +90,7 @@ Built strictly from the Appse AI product screenshots as the visual source of tru
 
 - Tags are workspace-wide (shared taxonomy across all members of an organization such as `Unscript`), rather than personal per-user labels.
 - Tag categories are fixed to two primary enterprise axes (`Department` and `Process`) to avoid taxonomy sprawl while keeping `Workflow Type` as a structured workflow attribute.
-- Persistence uses browser `localStorage` (`appse_ai_workflow_tags_v1`) with an instant **Reset demo data** action in the sidebar account menu; no backend API is required.
+- Persistence uses browser `localStorage` (`appse_ai_workflow_tags_v2`) with an instant **Reset demo data** action in the sidebar account menu; no backend API is required.
 
 ---
 
@@ -144,7 +144,7 @@ A critical design review against the Appse AI screenshots and core user flows id
 6. **Tablet sidebar collapse hidden:** Collapse button was `hidden lg:flex`, leaving tablet viewports (`768px–1023px`) unable to collapse the `220px` sidebar. **Fix:** Enabled collapse control at `md:` (`hidden md:flex`).
 
 ### Known Limitations
-- **Local-only state:** All workflows, tags, and role states are stored client-side in browser `localStorage` (`appse_ai_workflow_tags_v1`) with no backend API sync or multi-user conflict resolution.
+- **Local-only state:** All workflows, tags, and role states are stored client-side in browser `localStorage` (`appse_ai_workflow_tags_v2`) with no backend API sync or multi-user conflict resolution.
 - **Role switcher simulation:** Workspace roles (`Admin`, `Editor`, `Viewer`) are simulated client-side via the sidebar account menu for demonstration purposes rather than backed by server-enforced RBAC.
 - **Automated headless browser check:** Functional logic, filtering, grouping, duplicate checks, TypeScript, ESLint, production build, and live HTTP/SSR responses on `http://localhost:3000` passed; interactive Chrome DevTools browser automation could not run because `DevToolsActivePort` was unavailable in this environment.
 

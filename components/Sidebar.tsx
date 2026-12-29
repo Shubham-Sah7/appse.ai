@@ -328,7 +328,7 @@ export function Sidebar({
           collapsed ? "w-[64px]" : "w-[220px]"
         }`}
       >
-        <div className="sticky top-0 h-screen">
+        <div className="sticky top-(--switcher-h) h-[calc(100dvh-var(--switcher-h))]">
           {renderSidebarInner(false)}
         </div>
       </aside>

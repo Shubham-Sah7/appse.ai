@@ -146,3 +146,16 @@ This document explains the reasoning behind the key UX, information-architecture
 
 **Why:**
 - Consistent micro-details across every route (`Workflows`, `Home`, `Credentials`, `Notifications`) ensure the prototype feels like an integrated, shipping extension of Appse AI rather than a disconnected assignment overlay.
+
+---
+
+## 14. Prototype / Case Study Switcher
+
+**Choices:**
+- A dark bar above the app switches between the prototype (`/`) and the case study (`/case-study`).
+- The case study uses the brief's brand fonts (Funnel Display and Plus Jakarta Sans). The prototype keeps the product's own font, Inter.
+- `SLS` now triggers the similar-tag warning for `Sales`, because the brief names it as an example.
+
+**Why:**
+- The bar must not look like part of appse ai, or reviewers could mistake it for a proposed feature.
+- Switching views keeps the prototype's filters and selection, so a reviewer can read a decision and go back to the same place.

@@ -197,7 +197,7 @@ export function BulkActionToolbar({
   return (
     <div
       ref={containerRef}
-      className="sticky top-3 z-30 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-white border border-[#4C5AFF] shadow-[0_4px_12px_rgba(15,23,42,0.06)]"
+      className="sticky top-[calc(var(--switcher-h)+12px)] z-30 flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-lg bg-white border border-[#4C5AFF] shadow-[0_4px_12px_rgba(15,23,42,0.06)]"
     >
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-[#4C5AFF] text-white text-[12px] font-semibold tabular-nums">

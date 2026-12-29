@@ -41,6 +41,7 @@ const TAG_SYNONYM_MAP: Record<string, string> = {
   rtv: "return to vendor",
   "return to vendor": "return to vendor",
   "human resources": "hr",
+  sls: "sales",
 };
 
 export function normalizeTagKey(name: string): string {

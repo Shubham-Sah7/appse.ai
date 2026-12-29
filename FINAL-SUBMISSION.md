@@ -139,7 +139,7 @@ We introduced a **two-category Workflow Tagging system** integrated directly int
 - Added `Delete workflow` (with `Undo`) and a dedicated `"No workflows yet"` empty state for `All workflows`, hid `<FilterBar />` on empty tabs, fixed `overflow-x-auto` color-picker clipping in Tag Manager, and enabled sidebar collapse on tablet (`md:`).
 
 ### Known Limitations
-- Persistence uses browser `localStorage` (`appse_ai_workflow_tags_v1`) with no backend database or concurrent user conflict resolution.
+- Persistence uses browser `localStorage` (`appse_ai_workflow_tags_v2`) with no backend database or concurrent user conflict resolution.
 - Role permissions (`Admin`, `Editor`, `Viewer`) are simulated client-side via the sidebar account menu for demonstration purposes.
 - Automated headless Chrome DevTools browser click-through could not run because `DevToolsActivePort` was unavailable in this environment; UI interactions were verified via code audit, unit/integration assertions, build checks, and live HTTP/SSR verification.
 

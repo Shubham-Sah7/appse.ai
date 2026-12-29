@@ -131,6 +131,8 @@
 
 :root {
   color-scheme: light;
+  /* Height of the Prototype / Case study bar. */
+  --switcher-h: 44px;
 }
 
 body {
@@ -170,4 +172,12 @@ body {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
+}
+
+.case-study {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+.cs-display {
+  font-family: var(--font-funnel), var(--font-jakarta), sans-serif;
 }
