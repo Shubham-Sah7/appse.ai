@@ -7,7 +7,7 @@ The app has four views, with a switcher at the top:
 | View | Address | What it is |
 |---|---|---|
 | Prototype | `/` | The working feature: tagging, bulk actions, filters, grouping and tag management |
-| Case study | `/case-study` | Problem, discovery, decisions, edge cases, trade-offs and the AI prompt |
+| Case study | `/case-study` | Problem, discovery, decisions, edge cases, trade-offs and the AI prompts |
 | Design system | `/design-system` | Colours, type, spacing, live components and copyable tokens |
 | Docs | `/docs` | The project documents, readable in the browser |
 

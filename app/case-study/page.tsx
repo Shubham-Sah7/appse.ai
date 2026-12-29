@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { brandFonts } from "@/components/brand-fonts";
-import { AI_PROMPT } from "@/components/case-study/ai-prompt";
+import { AI_PROMPT, STEP_PROMPTS } from "@/components/case-study/ai-prompt";
 import { CopyPrompt } from "@/components/case-study/CopyPrompt";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ const SECTIONS = [
   ["edge-cases", "Edge cases"],
   ["trade-offs", "Trade-offs"],
   ["testing", "What to test first"],
-  ["prompt", "AI prompt"],
+  ["prompt", "AI prompts"],
   ["limits", "Limits"],
 ] as const;
 
@@ -136,7 +136,7 @@ export default function CaseStudyPage() {
             <Link href="/" className="inline-flex h-11 items-center rounded-md bg-[#0100FF] px-5 font-medium text-white hover:bg-[#0000CC]">
               Open the prototype
             </Link>
-            <a href="#prompt" className="font-medium text-[#0100FF] underline underline-offset-4">Read the AI prompt</a>
+            <a href="#prompt" className="font-medium text-[#0100FF] underline underline-offset-4">Read the AI prompts</a>
           </div>
         </header>
 
@@ -294,16 +294,20 @@ export default function CaseStudyPage() {
               </p>
             </Section>
 
-            <Section id="prompt" title="AI prompt">
+            <Section id="prompt" title="AI prompts">
+              <H3>The full build prompt</H3>
+              <p>One prompt for the whole feature. Paste it into an AI builder with screenshots of the current product.</p>
+              <CopyPrompt text={AI_PROMPT} title="Full build prompt" />
+              <H3>The prompts behind this project</H3>
               <p>
-                This prompt describes the whole feature, so it can be pasted into an AI builder together with
-                screenshots of the current product.
+                The work happened in steps, using Claude and Antigravity. These are the main prompts I gave
+                Claude, shortened for reading.
               </p>
-              <CopyPrompt text={AI_PROMPT} />
-              <p>
-                The prototype was built with Claude and Antigravity over several rounds. This is the
-                consolidated prompt, not a transcript of those rounds.
-              </p>
+              <div className="space-y-4">
+                {STEP_PROMPTS.map((step) => (
+                  <CopyPrompt key={step.title} title={step.title} text={step.text} />
+                ))}
+              </div>
             </Section>
 
             <Section id="limits" title="Limits of this prototype">

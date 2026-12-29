@@ -1,78 +1,90 @@
-export const AI_PROMPT = `Build a working, clickable prototype of "Workflow Tags" for appse ai, an integration platform where teams automate work between business apps such as Shopify, SAP and Salesforce.
+/** The prompts given to Claude, in order, shortened and tidied for reading. */
+export const STEP_PROMPTS = [
+  {
+    title: "1. Set up the project",
+    text: `Set up a frontend project with React, TypeScript, Next.js and Tailwind CSS.
+Install the dependencies, create a basic working app and run it at localhost:3000.
+Fix any build errors and tell me when it is ready.`,
+  },
+  {
+    title: "2. Understand the problem",
+    text: `Act as a senior product designer, UX researcher and frontend engineer.
+Read the Workflow Tags assignment. Do not design or code yet.
+List the user problems, use cases, features, screens and edge cases in PROJECT.md, with a 10-step plan.
+Keep confirmed requirements separate from assumptions. Do not invent appse ai patterns.`,
+  },
+  {
+    title: "3. Build the prototype",
+    text: `Turn the current version into a complete working prototype. Do not start over.
+Cover the workflow list, inline tagging, bulk actions, tag manager, filters and grouping.
+These must work: all Sales, all Order-to-Cash, Finance + Approval.
+Handle empty states, duplicates, 8+ tags, permissions and safe deletion.
+Follow the appse ai screenshots. Test every interaction and fix what breaks.`,
+  },
+  {
+    title: "4. Make it look real",
+    text: `Remove anything that looks AI-generated, such as hard shadows.
+Match the appse ai brand details in the screenshots.
+Use photos of people instead of placeholders. It should look like a real, finished product.`,
+  },
+  {
+    title: "5. Write the case study",
+    text: `Add a switcher between the prototype and a case study.
+The case study should cover the problem, the solution and everything else in the brief.`,
+  },
+  {
+    title: "6. Document the design system",
+    text: `Create a design system for the prototype as well.`,
+  },
+] as const;
 
-## Context
-Users say: "I can't organize my workflows to find them quickly or group related ones together." Two patterns cause this:
-1. The same workflow type is copied by different departments. Sales, HR and Finance each have an approval flow, and they look alike in the list.
-2. Several different workflows belong to one business process. Order Sync, Invoice Sync, Inventory Update and Shipping Alert are all part of Order-to-Cash, but nothing in the list connects them.
+export const AI_PROMPT = `Build a clickable prototype of "Workflow Tags" for appse ai, a platform that automates work between business apps.
 
-Extend the existing Workflows screen. Do not redesign the product.
+## Problem
+"I can't organize my workflows to find them quickly or group related ones together."
+1. Same type, different teams: Sales, HR and Finance each have an approval flow.
+2. Different workflows, one process: Order Sync, Invoice Sync, Inventory Update and Shipping Alert are all Order-to-Cash.
 
-## Product reference
-I will attach screenshots of the current app. Where they differ from this prompt, follow the screenshots.
-- Left sidebar, #F1F5F9: Home, Credentials, Workflows, Notifications. Account card and Upgrade button at the bottom.
-- White workspace. Page title "Workflows", search field and a "+ Create" button.
-- Each workflow is a bordered horizontal row: app logos, name, last modified, owner photo, "View executions", on/off switch, "⋮" menu.
-- Inter font. Primary #4C5AFF, hover #124ACC, text #0F172A, muted text #64748B, borders #E2E8F0.
-- 6px corners on controls, 8px on rows and dialogs. No gradients. Shadows only on menus and dialogs.
+## Look
+Extend the existing Workflows screen and follow the attached screenshots.
+- Sidebar #F1F5F9, white workspace, bordered rows
+- Row: app logos, name, last modified, owner, "View executions", switch, menu
+- Inter. Primary #4C5AFF, text #0F172A, muted #64748B
+- No gradients. Shadows only on menus, messages and dialogs
 
-## Tech
-Next.js App Router, React, TypeScript and Tailwind CSS. No backend. Save changes in localStorage and add a "Reset demo data" action.
+## Tags
+- Two categories: Department and Process. Several tags per workflow.
+- Type (Approval, Sync, Alert, Automation) is a workflow property, not a tag.
 
-## Tag model
-- A tag has a name, a category, one of 8 colours and an optional description.
-- There are two categories: Department and Process. A workflow can have several tags from each.
-- Workflow type (Approval, Sync, Alert, Automation) is a property of the workflow, not a tag.
-- Tags are shared by the whole workspace.
-- Tell the categories apart by shape as well as colour.
+## Screens
+1. List: up to 3 tags per row, then "+N". "Add tag" when empty.
+2. Search and filters: Department, Process, Type, Untagged. Removable chips, result count, group and sort.
+3. Inline tagging: searchable picker, saves at once, can create a tag.
+4. Bulk tagging: selected count, add or remove, partial states like "2/3", confirm, Undo.
+5. Manage Tags: create, rename, recolour, merge, delete, workflow counts.
+6. Delete dialog: list affected workflows and say they will not be deleted.
 
-## Screens and states
-1. Workflows list. Show tags on each row, with at most 3 visible and the rest behind "+N". Untagged rows show "+ Add tag".
-2. Search and filter bar. Search by name, type, tag or app. Filters for Department, Process, Workflow Type and Untagged. Show active filters as removable chips with "Showing X of Y" and "Clear filters". Group by None, Department or Process. Sort by last modified or name.
-3. Inline tagging. Clicking a row's tags opens a searchable picker grouped by category. Changes save immediately. Support arrow keys, Enter and Esc. Allow creating a tag without leaving the picker.
-4. Bulk tagging. Selecting rows shows a bar with the count, "Add Tags" and "Remove Tags". Show when a tag is on only some of the selected rows, such as "2/3". Adding never replaces existing tags. Confirm before applying, then offer Undo.
-5. Manage Tags. A tab beside the workflow list. Show each tag's category, colour and workflow count. Clicking the count opens the filtered list. Support create, edit, recolour, merge and delete.
-6. Delete confirmation. Name the affected workflows and state that the workflows themselves will not be deleted.
-
-## Filter rules
-- Within one category, match any selected value: Sales or Finance.
-- Across categories, match all of them: Finance and Approval.
-- Let people switch to "every tag" or "any tag".
+## Rules
+- Same category means OR. Different categories mean AND.
+- Block exact duplicates ("sales"). Warn on similar ones ("SLS", "O2C").
+- Merging or deleting a tag never deletes a workflow.
+- Admin: everything. Editor: no merge, delete or protected workflows. Viewer: read only.
 
 ## Sample data
-Pattern 1, same type and different departments:
 - Sales Approval: Sales
 - HR Approval: HR, Employee Onboarding
 - Finance Approval: Finance, Procure-to-Pay
-- Expense Reimbursement Approval: Finance, Record-to-Report
-
-Pattern 2, one process:
 - Order Sync: Sales, Order-to-Cash
 - Invoice Sync: Finance, Order-to-Cash
-- Inventory Update: Operations, Order-to-Cash
-- Shipping Alert: Operations, Order-to-Cash
+- Inventory Update and Shipping Alert: Operations, Order-to-Cash
+- One workflow with 9 tags, one with none, one protected, one tagged "O2C"
 
-Edge cases:
-- Global ERP Master Orchestration: 9 tags
-- Legacy PrestaShop Order Feed: Operations, O2C (a duplicate of Order-to-Cash)
-- Workflow 2: no tags
-- SOX Compliance Ledger Sync: protected, Finance and Legal & Compliance
-
-## Constraints and edge cases
-- Block exact duplicates, ignoring case and spaces: "sales" when "Sales" exists.
-- Warn about likely duplicates and offer the existing tag: "O2C" for Order-to-Cash, "SLS" for Sales.
-- Merging moves every workflow to the remaining tag and never adds it twice.
-- Deleting a tag never deletes or changes a workflow.
-- Adding or removing a tag does not change "last modified".
-- Admins can do everything. Editors can create, edit and assign tags, but cannot merge or delete them, or tag protected workflows. Viewers can only look and filter.
-- Include empty states for no workflows, no results and no tags.
-- Work at 1440px, 900px and 390px without sideways scrolling.
-- Everything works by keyboard, with a visible focus outline and labels on icon buttons.
+## Build
+Next.js, React, TypeScript, Tailwind. Save in localStorage, with a reset.
+Include empty and no-result states, keyboard support, and layouts for 1440, 900 and 390px.
 
 ## Done when
-- Department = Sales shows only workflows tagged Sales.
-- Process = Order-to-Cash shows exactly the four workflows in pattern 2.
-- Department = Finance with Type = Approval shows Finance Approval and Expense Reimbursement Approval.
-- Bulk tagging changes only the selected workflows, and Undo restores them.
-- Merging and deleting tags leaves the number of workflows unchanged.
-- The production build passes with no errors.
+- Sales, Order-to-Cash and Finance + Approval return the right workflows.
+- Bulk edits change only selected rows, and Undo restores them.
+- The build passes with no errors.
 `;
